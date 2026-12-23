@@ -37,7 +37,7 @@ Uma **sessão** é um título exibido ao grupo, indicado por um ou mais amigos, 
 
 - Sessão que já aconteceu precisa ter tier; sessão agendada (data futura) não pode ter.
 - Com data, o `ano` é o da data. Sem data (o histórico dos dois primeiros anos), só a administradora cadastra, e só de anos anteriores.
-- Nenhuma sessão antes de 2024; uma sessão por data; pelo menos um amigo indicador.
+- Nenhuma sessão antes de 2024; vários títulos podem passar no mesmo dia, mas o mesmo título só uma vez por dia; pelo menos um amigo indicador.
 - Só se comenta sessão que já aconteceu; no máximo 4 fotos de até 5 MB, só imagens válidas.
 - As tiers são ordenadas por ranking (S > A > B > C > VTNC), não em ordem alfabética.
 - Cada amigo altera e apaga só o que criou; a administradora pode tudo.

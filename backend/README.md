@@ -27,7 +27,7 @@ Séries entram só pelo nome, quando o grupo termina de ver (sem temporada ou ep
 - Sessão que já aconteceu (data de hoje para trás, ou só com o ano) **precisa ter tier**. Sessão futura (agendada) **não pode ter**.
 - Com data, o `ano` é sempre o da data. Sem data, só a administradora cadastra, e só de anos anteriores ao atual.
 - Não existe sessão antes do início do grupo (`ANO_INICIO_GRUPO`).
-- Só pode existir uma sessão por data.
+- Vários títulos podem passar no mesmo dia, mas o mesmo título só tem uma sessão por dia.
 - Toda sessão precisa de pelo menos um amigo que indicou o título.
 - Só se comenta uma sessão que já aconteceu.
 - Comentários têm no máximo 4 fotos de até 5 MB, e só imagens válidas são aceitas.

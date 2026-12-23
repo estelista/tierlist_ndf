@@ -194,7 +194,7 @@ class ValidacaoTests(BaseTestCase):
         self.assertEqual(r.status_code, 400)
         self.assertIn("tier", r.data)
 
-    def test_data_duplicada_retorna_400(self):
+    def test_varios_titulos_no_mesmo_dia(self):
         self.nova_sessao(self.f1, self.ana, 5, "A")
         self.entrar(self.ana)
         r = self.client.post(
@@ -203,8 +203,21 @@ class ValidacaoTests(BaseTestCase):
              "data_exibicao": str(self.hoje - timedelta(days=5)), "tier": "B"},
             format="json",
         )
+        self.assertEqual(r.status_code, 201)
+        self.assertEqual(Sessao.objects.filter(data_exibicao=self.hoje - timedelta(days=5)).count(), 2)
+
+    def test_mesmo_titulo_duas_vezes_no_mesmo_dia_retorna_400(self):
+        sessao = self.nova_sessao(self.f1, self.ana, 5, "A")
+        self.entrar(self.ana)
+        dados = {"filme": self.f1.id, "sugerido_por": [self.beto.id],
+                 "data_exibicao": str(self.hoje - timedelta(days=5)), "tier": "B"}
+        r = self.client.post("/api/sessoes/", dados, format="json")
         self.assertEqual(r.status_code, 400)
-        self.assertIn("data_exibicao", r.data)
+        self.assertIn("já tem uma sessão nesse dia", str(r.data["data_exibicao"]))
+        # Alterar a própria sessão mantendo a data continua permitido.
+        self.entrar(self.admin)
+        r = self.client.patch(f"/api/sessoes/{sessao.id}/", {"tier": "S"}, format="json")
+        self.assertEqual(r.status_code, 200)
 
     def test_ano_de_lancamento_invalido(self):
         self.entrar(self.admin)
@@ -1065,17 +1078,16 @@ class ImportadorTests(BaseTestCase):
                 self.lista(certa, linha)
                 self.assertFalha(trecho)
 
-    def test_uma_sessao_por_data(self):
+    def test_varios_titulos_no_mesmo_dia(self):
         self.lista("2026;Matrix;filme;S;Ana;2026-01-03;;", "2026;Soul;filme;S;Ana;2026-01-03;2020;")
-        self.assertFalha("mais de um título em 03/01/2026")
+        self.importar()
+        self.assertEqual(Sessao.objects.filter(data_exibicao=date(2026, 1, 3)).count(), 2)
 
-    def test_data_ocupada_no_site(self):
+    def test_dia_que_ja_tem_outro_titulo_no_site(self):
         self.criar_sessao(self.f1, [self.ana], date(2026, 1, 3), "S")
         self.lista("2026;Matrix;filme;S;Ana;2026-01-03;;")
-        self.assertIn("Já existe no site uma sessão em 03/01/2026: Pulp Fiction", self.conferir())
-        with self.assertRaises(CommandError):
-            self.importar()
-        self.assertEqual(Sessao.objects.count(), 1)
+        self.importar()
+        self.assertEqual(Sessao.objects.filter(data_exibicao=date(2026, 1, 3)).count(), 2)
 
     def test_arquivo_invalido(self):
         for linhas, opcoes, trecho in (

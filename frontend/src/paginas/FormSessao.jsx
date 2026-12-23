@@ -15,7 +15,7 @@ import PedirLogin from './PedirLogin.jsx'
 // Mensagens da API trocadas por outras que dizem o que fazer.
 function erroDaData(texto) {
   return texto && /já existe|already exists/i.test(texto)
-    ? 'Já existe uma sessão nessa data. Escolha outra.'
+    ? 'Este título já tem uma sessão nesse dia.'
     : texto
 }
 

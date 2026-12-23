@@ -123,6 +123,9 @@ class SessaoSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Sessao
+        # A regra "um título por dia" é conferida em validate(), com a mensagem certa e também
+        # para o envio por tmdb_id; o validador automático do DRF exigiria o campo filme.
+        validators = []
         fields = (
             "id",
             "filme",
@@ -174,6 +177,19 @@ class SessaoSerializer(serializers.ModelSerializer):
         erros.update(
             erros_da_sessao(data, ano, tier, admin=usuario is not None and usuario.is_staff)
         )
+
+        # REGRA: vários títulos podem passar no mesmo dia, mas não o mesmo título duas vezes.
+        filme = attrs.get("filme", getattr(instancia, "filme", None))
+        if filme is None and attrs.get("tmdb_id"):
+            filme = Filme.objects.filter(
+                tmdb_id=attrs["tmdb_id"], tipo=attrs.get("tipo", Tipo.FILME)
+            ).first()
+        if data is not None and filme is not None and "data_exibicao" not in erros:
+            repetidas = Sessao.objects.filter(filme=filme, data_exibicao=data)
+            if instancia is not None:
+                repetidas = repetidas.exclude(pk=instancia.pk)
+            if repetidas.exists():
+                erros["data_exibicao"] = "Este título já tem uma sessão nesse dia."
         if erros:
             raise serializers.ValidationError(erros)
         return attrs

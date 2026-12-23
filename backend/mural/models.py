@@ -93,7 +93,8 @@ class Sessao(models.Model):
     ano = models.PositiveSmallIntegerField(
         blank=True, help_text="Preenchido automaticamente quando há data de exibição."
     )
-    data_exibicao = models.DateField(unique=True, null=True, blank=True)
+    # Pode haver mais de uma sessão no mesmo dia, mas não do mesmo título.
+    data_exibicao = models.DateField(null=True, blank=True)
     # Nula só enquanto a sessão ainda não aconteceu (sessão agendada).
     tier = models.CharField(max_length=4, choices=Tier.choices, null=True, blank=True)
     # Quem cadastrou a sessão no site (só ele e a administradora podem alterá-la).
@@ -108,6 +109,14 @@ class Sessao(models.Model):
     class Meta:
         ordering = ["-ano", "-data_exibicao"]
         verbose_name_plural = "sessões"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["filme", "data_exibicao"],
+                condition=models.Q(data_exibicao__isnull=False),
+                name="sessao_titulo_unico_por_dia",
+                violation_error_message="Este título já tem uma sessão nesse dia.",
+            )
+        ]
 
     def __str__(self):
         return f"{self.data_exibicao or self.ano} - {self.filme.titulo}"

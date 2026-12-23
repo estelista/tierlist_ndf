@@ -281,7 +281,6 @@ class Command(BaseCommand):
             raise CommandError("Defina a variável de ambiente TMDB_API_KEY antes de importar.")
         self.varios = len(arquivos) > 1
 
-        self._conferir_datas_repetidas(linhas)
         self.stdout.write(f"Procurando {len(linhas)} títulos no TMDB...")
         for linha in linhas:
             if not linha.erros:
@@ -290,7 +289,6 @@ class Command(BaseCommand):
         ambiguas = [linha for linha in linhas if linha.opcoes]
         if conferir and not sem_perguntas and ambiguas and self._pode_perguntar():
             self._perguntar(ambiguas)
-        self._conferir_datas_ocupadas(linhas)
         self._relatorio(linhas, completo=conferir)
 
         pendentes = [linha for linha in linhas if linha.erros or linha.opcoes]
@@ -308,27 +306,6 @@ class Command(BaseCommand):
         self._importar(linhas)
 
     # ---------------------------------------------------------- conferência
-
-    def _conferir_datas_repetidas(self, linhas):
-        vezes = Counter(linha.data for linha in linhas if linha.data)
-        for linha in linhas:
-            if vezes[linha.data] > 1:
-                linha.erros.append(f"Há mais de um título em {linha.data:%d/%m/%Y}.")
-
-    def _conferir_datas_ocupadas(self, linhas):
-        """Data que já tem sessão de outro título no banco."""
-        for linha in linhas:
-            if not (linha.data and linha.escolhido):
-                continue
-            sessao = Sessao.objects.filter(data_exibicao=linha.data).first()
-            if sessao and not self._mesmo_titulo(sessao.filme, linha):
-                linha.erros.append(
-                    f"Já existe no site uma sessão em {linha.data:%d/%m/%Y}: "
-                    f"{sessao.filme.titulo}."
-                )
-
-    def _mesmo_titulo(self, filme, linha):
-        return (filme.tipo, filme.tmdb_id) == (linha.tipo, linha.escolhido["tmdb_id"])
 
     def _pode_perguntar(self):
         return sys.stdin is not None and sys.stdin.isatty()
