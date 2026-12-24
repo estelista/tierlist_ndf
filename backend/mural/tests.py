@@ -1191,3 +1191,36 @@ class DocumentacaoTests(BaseTestCase):
     def test_schema_openapi_e_gerado(self):
         r = self.client.get("/api/schema/")
         self.assertEqual(r.status_code, 200)
+
+
+@override_settings(MEDIA_ROOT=MEDIA_TESTE)
+class CopiarFotosTests(BaseTestCase):
+    """Mudança de hospedagem: as fotos vêm da API antiga e vão para o armazenamento atual."""
+
+    def setUp(self):
+        super().setUp()
+        sessao = self.nova_sessao(self.f1, self.ana, 3, "A")
+        comentario = Comentario.objects.create(sessao=sessao, autor=self.ana, texto="Boa!")
+        self.foto = FotoComentario.objects.create(
+            comentario=comentario, imagem="comentarios/2026/12/praia.png"
+        )
+
+    def test_copia_so_as_que_faltam(self):
+        class Resposta:
+            content = b"imagem"
+
+            def raise_for_status(self):
+                pass
+
+        with patch("mural.management.commands.copiar_fotos.requests.get",
+                   return_value=Resposta()) as baixar:
+            call_command("copiar_fotos", "https://antiga.exemplo/", stdout=io.StringIO())
+            baixar.assert_called_once_with(
+                "https://antiga.exemplo/media/comentarios/2026/12/praia.png", timeout=30
+            )
+            saida = io.StringIO()
+            call_command("copiar_fotos", "https://antiga.exemplo", stdout=saida)
+        self.assertIn("0 foto(s) copiada(s), 1 já estavam lá", saida.getvalue())
+        self.foto.refresh_from_db()
+        with self.foto.imagem.open("rb") as arquivo:
+            self.assertEqual(arquivo.read(), b"imagem")

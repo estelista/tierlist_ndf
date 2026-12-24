@@ -62,7 +62,7 @@ A lista completa, com parâmetros e exemplos, está no [README da API](backend/R
 
 - **API** (`backend/`): Python, Django, Django REST Framework, SimpleJWT, django-filter, drf-spectacular, Pillow; SQLite em desenvolvimento e PostgreSQL em produção; 103 testes automatizados.
 - **Site** (`frontend/`): React 19, Vite e react-router, com CSS próprio.
-- **Hospedagem**: API no Railway, site na Vercel.
+- **Hospedagem**: banco e fotos no Supabase, API no Render, site na Vercel.
 - Dados e capas dos títulos: [TMDB](https://www.themoviedb.org/).
 
 ## Como rodar no computador
@@ -89,7 +89,7 @@ npm run dev
 
 O site abre em http://localhost:5173 e conversa com a API em http://127.0.0.1:8000. Em desenvolvimento, o código de convite é `convite-dev`; para buscar títulos, defina a variável `TMDB_API_KEY` antes de rodar a API.
 
-Mais detalhes: [README da API](backend/README.md) (variáveis de ambiente, importação do histórico, publicação no Railway) e [README do site](frontend/README.md).
+Mais detalhes: [README da API](backend/README.md) (variáveis de ambiente, importação do histórico, publicação no Supabase e no Render) e [README do site](frontend/README.md).
 
 ## Conta de teste
 

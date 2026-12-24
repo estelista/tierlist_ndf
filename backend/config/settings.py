@@ -78,7 +78,7 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "config.wsgi.application"
 
-# SQLite em desenvolvimento; com DATABASE_URL (ex.: PostgreSQL do Railway), usa esse banco.
+# SQLite em desenvolvimento; com DATABASE_URL (ex.: PostgreSQL do Supabase), usa esse banco.
 DATABASES = {
     "default": dj_database_url.config(
         default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
@@ -112,10 +112,34 @@ STORAGES = {
     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage"},
 }
 
-# Fotos enviadas nos comentários. Em produção, o disco precisa ser permanente: no Railway,
-# use um volume e aponte MEDIA_ROOT para ele.
+# Fotos enviadas nos comentários. Em desenvolvimento ficam na pasta media/; em produção, no
+# Storage do Supabase (as hospedagens gratuitas apagam o disco a cada nova versão).
 MEDIA_URL = "media/"
 MEDIA_ROOT = Path(os.environ.get("MEDIA_ROOT", BASE_DIR / "media"))
+
+# Storage do Supabase pela API compatível com S3. Liga quando SUPABASE_URL e as chaves S3
+# (Project Settings > Storage > S3 Connection) estão definidas. O bucket precisa ser público.
+SUPABASE_URL = os.environ.get("SUPABASE_URL", "").rstrip("/")
+if SUPABASE_URL and os.environ.get("SUPABASE_S3_ACCESS_KEY_ID"):
+    _bucket = os.environ.get("SUPABASE_STORAGE_BUCKET", "fotos")
+    _dominio = SUPABASE_URL.removeprefix("https://").removeprefix("http://")
+    STORAGES["default"] = {
+        "BACKEND": "storages.backends.s3.S3Storage",
+        "OPTIONS": {
+            "bucket_name": _bucket,
+            "endpoint_url": f"{SUPABASE_URL}/storage/v1/s3",
+            "region_name": os.environ.get("SUPABASE_S3_REGION", "us-west-2"),
+            "access_key": os.environ["SUPABASE_S3_ACCESS_KEY_ID"],
+            "secret_key": os.environ.get("SUPABASE_S3_SECRET_ACCESS_KEY", ""),
+            "addressing_style": "path",
+            "signature_version": "s3v4",
+            "default_acl": None,
+            "file_overwrite": False,
+            # Endereço público das fotos, sem assinatura (o bucket é público).
+            "querystring_auth": False,
+            "custom_domain": f"{_dominio}/storage/v1/object/public/{_bucket}",
+        },
+    }
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 REST_FRAMEWORK = {

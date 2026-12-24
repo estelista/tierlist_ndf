@@ -116,44 +116,42 @@ uv run python manage.py importar_historico lista.csv              # grava
 
 A conferência mostra o que foi encontrado e pergunta, pelo número, qual é o título certo nos casos ambíguos; a escolha fica na coluna `tmdb_id` da lista (`--sem-perguntas` só mostra os casos). A importação grava tudo ou nada, e pode ser repetida: o que já está no site é pulado. Sessões importadas não têm dono, então só a administradora as altera.
 
-## Publicação (Railway)
+## Publicação (Supabase + Render)
 
-O Railway roda a API com PostgreSQL. O `railway.json` desta pasta já define o comando de início (migrações, `collectstatic` e gunicorn).
+O banco PostgreSQL e as fotos dos comentários ficam no [Supabase](https://supabase.com); a API roda no [Render](https://render.com), no plano gratuito. O `render.yaml` na raiz do repositório descreve o serviço (instalação, `collectstatic`, migrações e gunicorn).
 
-1. Em railway.com, entre com o GitHub e crie **New Project → Deploy from GitHub repo → tierlist_ndf**.
-2. No serviço criado, **Settings → Root Directory**: `backend`.
-3. No projeto, **New → Database → PostgreSQL**.
-4. No serviço da API, **Volume** (botão direito no serviço → Attach volume), com Mount path `/data`. É onde ficam as fotos dos comentários.
-5. **Settings → Networking → Generate Domain**: o endereço será algo como `ndf-api.up.railway.app`.
-6. Em **Variables** do serviço da API (os valores secretos ficam só no Railway, nunca no GitHub):
+**No Supabase** (plano gratuito):
 
-   | Variável | Valor |
-   | -------- | ----- |
-   | `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` |
-   | `DEBUG` | `0` |
-   | `SECRET_KEY` | uma frase longa e aleatória |
-   | `ALLOWED_HOSTS` | o domínio do passo 5, sem `https://` |
-   | `CSRF_TRUSTED_ORIGINS` | o domínio do passo 5, com `https://` |
-   | `CORS_ALLOWED_ORIGINS` | o endereço do frontend, com `https://` |
-   | `CODIGO_CONVITE` | o código do grupo |
-   | `TMDB_API_KEY` | a chave do TMDB |
-   | `NUM_PROXIES` | `1` |
-   | `MEDIA_ROOT` | `/data/media` |
+1. Crie um projeto e guarde a senha do banco.
+2. Em **Connect → Connection String → Session pooler**, copie o endereço e troque `[YOUR-PASSWORD]` pela senha: é a `DATABASE_URL`.
+3. Em **Storage**, crie um bucket **público** chamado `fotos`.
+4. Em **Project Settings → Storage → S3 Connection**, crie uma chave (**New access key**): são a `SUPABASE_S3_ACCESS_KEY_ID` e a `SUPABASE_S3_SECRET_ACCESS_KEY`. A `SUPABASE_URL` é o endereço do projeto (`https://xxxx.supabase.co`).
 
-7. Teste `https://DOMINIO/api/sessoes/anos/`.
+**No Render**: **New → Blueprint**, escolha o repositório e preencha as variáveis pedidas (os valores secretos ficam só no Render, nunca no GitHub):
 
-Para levar os dados do banco local, no PostgreSQL do Railway copie a **DATABASE_PUBLIC_URL** (aba Variables) e rode, na sua máquina:
+| Variável | Valor |
+| -------- | ----- |
+| `DATABASE_URL` | o endereço do Session pooler do Supabase |
+| `ALLOWED_HOSTS` | o domínio da API no Render, sem `https://` |
+| `CSRF_TRUSTED_ORIGINS` | o domínio da API, com `https://` |
+| `CORS_ALLOWED_ORIGINS` | o endereço do frontend, com `https://` |
+| `CODIGO_CONVITE` | o código do grupo |
+| `TMDB_API_KEY` | a chave do TMDB |
+| `SUPABASE_URL`, `SUPABASE_S3_ACCESS_KEY_ID`, `SUPABASE_S3_SECRET_ACCESS_KEY` | os dados do passo 4 |
+
+`SECRET_KEY`, `DEBUG=0` e `NUM_PROXIES=1` já vêm do `render.yaml`. No plano gratuito, a API "dorme" depois de 15 minutos sem uso, e o primeiro acesso seguinte demora cerca de meio minuto.
+
+Para levar os dados de outro banco, rode na sua máquina, dentro de `backend/` (no Windows, `$env:PYTHONUTF8 = "1"` evita problemas com acentos):
 
 ```powershell
-$env:PYTHONUTF8 = "1"   # no Windows, sem isso os acentos quebram
+$env:DATABASE_URL = 'endereco-do-banco-antigo'
 uv run python manage.py dumpdata --natural-foreign --natural-primary -e contenttypes -e auth.permission -e admin.logentry -e sessions -o ..\..\dados.json
-$env:DATABASE_URL = "cole-a-DATABASE_PUBLIC_URL"
+$env:DATABASE_URL = 'endereco-do-supabase'
 uv run python manage.py migrate
 uv run python manage.py loaddata ..\..\dados.json
-Remove-Item Env:DATABASE_URL, Env:PYTHONUTF8
 ```
 
-O `dados.json` tem contas e apelidos reais: ele é gravado fora do repositório e deve ser apagado depois.
+E, para levar as fotos de uma API antiga para o Storage (com as variáveis do Supabase definidas): `uv run python manage.py copiar_fotos https://endereco-da-api-antiga`. O `dados.json` tem contas e apelidos reais: ele fica fora do repositório e deve ser apagado depois.
 
 ## Endpoints
 

@@ -1,0 +1,37 @@
+# API no Render (plano gratuito). O banco e as fotos ficam no Supabase.
+# No Render: New > Blueprint > este repositório. Os valores marcados com sync: false
+# são pedidos na criação e ficam só no Render, nunca no GitHub.
+services:
+  - type: web
+    name: tierlist-ndf-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput
+    startCommand: python manage.py migrate --noinput && gunicorn config.wsgi --bind 0.0.0.0:$PORT --workers 2
+    healthCheckPath: /api/sessoes/anos/
+    envVars:
+      - key: DEBUG
+        value: "0"
+      - key: NUM_PROXIES
+        value: "1"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: ALLOWED_HOSTS
+        sync: false
+      - key: CSRF_TRUSTED_ORIGINS
+        sync: false
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      - key: CODIGO_CONVITE
+        sync: false
+      - key: TMDB_API_KEY
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_S3_ACCESS_KEY_ID
+        sync: false
+      - key: SUPABASE_S3_SECRET_ACCESS_KEY
+        sync: false
