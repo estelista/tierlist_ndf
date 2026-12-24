@@ -231,5 +231,5 @@ backend/
 
 ## Publicado
 
-- API: https://tierlistndf-production.up.railway.app/api/ (Swagger em `/api/docs/`)
+- API: https://tierlist-ndf-api.onrender.com/api/ (Swagger em `/api/docs/`)
 - Site: https://www.noitedofilme.site

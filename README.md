@@ -7,8 +7,8 @@ Projeto final de Desenvolvimento Web II (Bacharelado em Sistemas de Informação
 | | Endereço |
 | - | -------- |
 | Site | https://www.noitedofilme.site |
-| API | https://tierlistndf-production.up.railway.app/api/ |
-| Documentação da API (Swagger) | https://tierlistndf-production.up.railway.app/api/docs/ |
+| API | https://tierlist-ndf-api.onrender.com/api/ |
+| Documentação da API (Swagger) | https://tierlist-ndf-api.onrender.com/api/docs/ |
 | Código | https://github.com/estelista/tierlist_ndf |
 
 ## O que o site faz
